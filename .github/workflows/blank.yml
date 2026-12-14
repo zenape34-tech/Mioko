@@ -31,5 +31,5 @@ jobs:
           mkdir extracted
           unzip -q "$archive" -d extracted
 
-          echo "PROJECT FILES:"
-          find extracted -maxdepth 4 -type f | head -200
+          echo "PROJECT FILES:
+          find extracted -type f | sort | head -300
