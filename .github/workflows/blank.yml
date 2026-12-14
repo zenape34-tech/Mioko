@@ -1,0 +1,35 @@
+name: Mioko Alternative - Check Sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Inspect ZIP archive
+        run: |
+          archive=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
+
+          if [ -z "$archive" ]; then
+            echo "ZIP archive not found!"
+            exit 1
+          fi
+
+          echo "Found archive: $archive"
+          unzip -l "$archive" | tee zip-contents.txt
+
+          mkdir extracted
+          unzip -q "$archive" -d extracted
+
+          echo "PROJECT FILES:"
+          find extracted -maxdepth 4 -type f | head -200
