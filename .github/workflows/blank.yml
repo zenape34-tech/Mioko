@@ -1,4 +1,4 @@
-name: Mioko Alternative - Check Sources
+name: Build Mioko Alternative APK
 
 on:
   workflow_dispatch:
@@ -6,30 +6,44 @@ on:
     branches: [main]
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install unzip
-        run: sudo apt-get update && sudo apt-get install -y unzip
-
-      - name: Inspect ZIP archive
+      - name: Find and extract project
         run: |
-          archive=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
-
-          if [ -z "$archive" ]; then
-            echo "ZIP archive not found!"
+          ARCHIVE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          if [ -z "$ARCHIVE" ]; then
+            echo "ZIP archive not found"
             exit 1
           fi
+          mkdir source
+          unzip -q "$ARCHIVE" -d source
+          find source -name settings.gradle.kts
 
-          echo "Found archive: $archive"
-          unzip -l "$archive" | tee zip-contents.txt
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-          mkdir extracted
-          unzip -q "$archive" -d extracted
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-          echo "PROJECT FILES:
-          find extracted -type f | sort | head -300
+      - name: Build APK
+        run: |
+          PROJECT=$(find source -name settings.gradle.kts -printf '%h\n' | head -1)
+          cd "$PROJECT"
+          gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiokoAlternative-APK
+          path: source/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
